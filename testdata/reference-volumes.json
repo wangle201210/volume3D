@@ -1,0 +1,237 @@
+[
+  {
+    "file": "testdata/samples/cube_binary.stl",
+    "sha256": "2f0e2e418f7e9ee63d03dd432f982f4c26afdb2752b23717ffd1747de0f53618",
+    "volume_mm3": 8000.0
+  },
+  {
+    "file": "testdata/samples/cube.step",
+    "sha256": "14923f39ca9b2421b3f14cb500459f1c2dafc7621b35b6e35a1a8606c1b860e8",
+    "expected_error": "no CAD volume entities"
+  },
+  {
+    "file": "testdata/samples/box.obj",
+    "sha256": "65ad6ed518b8c0592a6f6f80773b8f65c17b80d6d17235447422a4ecd4746638",
+    "volume_mm3": 1.0
+  },
+  {
+    "file": "testdata/samples/box.3mf",
+    "sha256": "d45d18cbbc4f189c2951b5c8c400333c0de633c4b88608dc6f5416b8f7677524",
+    "volume_mm3": 6000.0
+  },
+  {
+    "file": "testdata/samples/sphere.3mf",
+    "sha256": "6039ea72ed7822ff1441f556fea88b865078e6bd1937887735bf2d42007d8d74",
+    "volume_mm3": 4172.802690003973
+  },
+  {
+    "file": "testdata/samples/box_prod.3mf",
+    "sha256": "66c24c97b58a32a45b33c5e6537b03c981c4ad4a23623f5bbf344d8fcdfc612e",
+    "volume_mm3": 6000.0
+  },
+  {
+    "file": "testdata/samples/cube_grid.3mf",
+    "sha256": "5019e0393a04527d0746da983101fbcbac597dad84c7eaa1cf5ecb8824d233b7",
+    "expected_error": "inward normals"
+  },
+  {
+    "file": "testdata/samples/cube_missing_corner.stl",
+    "sha256": "9c04392124ef798d9c302411612bcb90727cc9e0bc9fb4bf485d1cb80fdb83ed",
+    "expected_error": "closed surface"
+  },
+  {
+    "file": "testdata/samples/red_cube_blue_cylinder.step",
+    "sha256": "1fd5c7d9325bcfb9863365faf84554f89e7e7a5e86760a0fc8d5db00619d9ef5",
+    "volume_mm3": 1785.3981633974477
+  },
+  {
+    "file": "testdata/samples/cube_ascii.stl",
+    "sha256": "57d6649229201df773648dc64eb76a1a3030dbd0c3b57b071417c0dd85aa28cc",
+    "volume_mm3": 8.0
+  },
+  {
+    "file": "testdata/samples/tetrahedron.stl",
+    "sha256": "5c94e3ffe860e9e168f6cefb966e4e5755202096cb06c5da0c87bcdad98065f9",
+    "volume_mm3": 0.16666666666666666
+  },
+  {
+    "file": "testdata/samples/torus.stp",
+    "sha256": "8bee5ce2756d42c729566724e61028fc0b6ffea1bb3e6cd8544a9f7a7c079017",
+    "volume_mm3": 0.7895683520871799
+  },
+  {
+    "file": "testdata/samples/named_faces.stp",
+    "sha256": "fb6744de7ab9f3aacb648326249f7a77ebf553b3bd328d11fd328c7884373eea",
+    "volume_mm3": 999999.9999999999
+  },
+  {
+    "file": "testdata/regression/fixtures/box.stl",
+    "sha256": "74120293f87d683a176db536c1d993ba71ebba56c5b10383b0e31e0375d19ae1",
+    "volume_mm3": 8.0
+  },
+  {
+    "file": "testdata/regression/fixtures/box.obj",
+    "sha256": "61c8349224c038930c59ba61fca3ccc687d71d1972836635d6e8bd3e6bef2d6b",
+    "volume_mm3": 8.0
+  },
+  {
+    "file": "testdata/regression/fixtures/cavity.stl",
+    "sha256": "3e6c4f7201a5b34dbf697a5358382edd44ba9103c647ebc0d818e6b10e67e499",
+    "volume_mm3": 7.0
+  },
+  {
+    "file": "testdata/regression/fixtures/cavity.obj",
+    "sha256": "641658897e56fc7dfab20fdd6d195594928c9bcb03979ff6b6ef3a201e18d52f",
+    "volume_mm3": 7.0
+  },
+  {
+    "file": "testdata/regression/fixtures/cavity_reversed.stl",
+    "sha256": "3fa05eb7a425d937d7fdbe05e393779be5303cbd10624c154d85e0e6a71b5f8c",
+    "volume_mm3": 7.0
+  },
+  {
+    "file": "testdata/regression/fixtures/cavity_reversed.obj",
+    "sha256": "d75a078aa8c7442899f82c8d39bf49b33262aa2ab4ba0c5cbdcfe8a05efe4ed0",
+    "volume_mm3": 7.0
+  },
+  {
+    "file": "testdata/regression/fixtures/disjoint_reversed.stl",
+    "sha256": "c23e55195b6b52ecdcd8c043277ecf8a20c949612cda77458f54416af67b9644",
+    "volume_mm3": 9.0
+  },
+  {
+    "file": "testdata/regression/fixtures/disjoint_reversed.obj",
+    "sha256": "4576035921c294b61a657c2bc2128a6c3087abc61cf33f4bf8f470215549a73c",
+    "volume_mm3": 9.0
+  },
+  {
+    "file": "testdata/regression/fixtures/sphere.stl",
+    "sha256": "afcb724ebece4eb3020ed7c4a7f4dba062602fd02fa56cc8a5d02682c3625a45",
+    "volume_mm3": 109.2702076230385
+  },
+  {
+    "file": "testdata/regression/fixtures/sphere.obj",
+    "sha256": "a68e53d91e737b1a405601cab4e42c76b2f2e016153001713f5a695a862627fd",
+    "volume_mm3": 109.27020628810523
+  },
+  {
+    "file": "testdata/regression/fixtures/cylinder.stl",
+    "sha256": "440f107254ab0ef144559fd00aa36b4a4920d177a9f7f08ac3b61d5fa7fac0c2",
+    "volume_mm3": 141.14468454181178
+  },
+  {
+    "file": "testdata/regression/fixtures/cylinder.obj",
+    "sha256": "7997a1f8652d789261985ca577c9bf47e88e9ab0787ae7b2868c8a2355e9ff69",
+    "volume_mm3": 141.14468208691326
+  },
+  {
+    "file": "testdata/regression/fixtures/thin_box.stl",
+    "sha256": "3577b0998718b3a9dcae8cdf4915390c5d7ca31bf2275cda2e86304b8b17e7d9",
+    "volume_mm3": 2.4000000742264066e-09
+  },
+  {
+    "file": "testdata/regression/fixtures/thin_box.obj",
+    "sha256": "c8812a79e21ca3b82e9a235fb9e4bb89c2ad9c8164a910519e06bc125fb1b831",
+    "volume_mm3": 2.4000000000000004e-09
+  },
+  {
+    "file": "testdata/regression/fixtures/overlap_items.3mf",
+    "sha256": "2ad2bf359615d3561637e5f5c9f4e126c46bb31bdb284f97a5b4586604ddeb3e",
+    "volume_mm3": 15.0
+  },
+  {
+    "file": "testdata/regression/fixtures/overlap_components.3mf",
+    "sha256": "6c1147210ae997c98a97a92dd7723c473cb069bbfeca36534be399e1a44e0106",
+    "volume_mm3": 15.0
+  },
+  {
+    "file": "testdata/regression/fixtures/identical_items.3mf",
+    "sha256": "378d88d73cf3ed04d65cfa1ae81e5b19b9ce617fc435aa2ec6339bd7116c9bef",
+    "volume_mm3": 8.0
+  },
+  {
+    "file": "testdata/regression/fixtures/identical_components.3mf",
+    "sha256": "70bef4d609f7304e06f355dcdb50e3092b64ac286ff92771f9e7bb47ef71f3b7",
+    "volume_mm3": 8.0
+  },
+  {
+    "file": "testdata/regression/fixtures/contained_items.3mf",
+    "sha256": "f01564e0aa51037045430c6b649e5ab8ab2eef9f1f0c3a94d1a7bb686b88a28e",
+    "volume_mm3": 8.0
+  },
+  {
+    "file": "testdata/regression/fixtures/contained_components.3mf",
+    "sha256": "c65b23781f54e574206f120a5031ead7720f35abdd7d1e723afcca37f80ceefb",
+    "volume_mm3": 8.0
+  },
+  {
+    "file": "testdata/regression/fixtures/rotated_items.3mf",
+    "sha256": "12d86ad704798d552c051697590c45b0f7b3eb2a0f06c72f3fcd09070e5fcb70",
+    "volume_mm3": 9.372583002030478
+  },
+  {
+    "file": "testdata/regression/fixtures/rotated_components.3mf",
+    "sha256": "3d32fe84f781a32e47bc301a88d181f8064e72ced05d64b35370235244a790f1",
+    "volume_mm3": 9.372583002030478
+  },
+  {
+    "file": "testdata/regression/fixtures/cavity_island_items.3mf",
+    "sha256": "a2849a5be58c7176a548c72ef3c63f7696a97860af74f72506c35f7cbdb5d464",
+    "volume_mm3": 7.125
+  },
+  {
+    "file": "testdata/regression/fixtures/cavity_island_components.3mf",
+    "sha256": "e8ec1877fae7f9b1f7c68499920a4a4cbe5daef806505ee4a71de3ba5eb6dd4e",
+    "volume_mm3": 7.125
+  },
+  {
+    "file": "testdata/regression/fixtures/mirrored_items.3mf",
+    "sha256": "dfd36ed42f23ae4c6533bb3343b0c2c0c48fb6812afb8ea23ac1cdfabba773cb",
+    "volume_mm3": 7.999999999999999
+  },
+  {
+    "file": "testdata/regression/fixtures/mirrored_components.3mf",
+    "sha256": "439166aff6e788920ade91874b1472a0e0643d3e4595f2d6fcc23447c53fdb1f",
+    "volume_mm3": 7.999999999999999
+  },
+  {
+    "file": "testdata/regression/fixtures/inch.3mf",
+    "sha256": "019e643e5276829865939edd7f444fe3961ed9ee8459ea175449e55e00daaf7b",
+    "volume_mm3": 131096.512
+  },
+  {
+    "file": "testdata/regression/fixtures/overlap.step",
+    "sha256": "9836afb2c7854310c1cba1d610da51b536000dc3ac92ee98421c481c1d0c8697",
+    "volume_mm3": 15.0
+  },
+  {
+    "file": "testdata/regression/fixtures/cavity.step",
+    "sha256": "2c2244b629389f1d6ad2adefc1d48c6467bc71dab8377008eff6222f9d46e833",
+    "volume_mm3": 6.9999999999999964
+  },
+  {
+    "file": "testdata/regression/fixtures/overlap.stp",
+    "sha256": "c325c92b065788bea191f4ad1fc9129a1f47a879766c681a5d745d0089bc2215",
+    "volume_mm3": 15.0
+  },
+  {
+    "file": "testdata/regression/fixtures/cavity.stp",
+    "sha256": "9f7834fe46d22daba7a93eca32a810b4f414258e9499fd92a53686d5c7e993da",
+    "volume_mm3": 6.9999999999999964
+  },
+  {
+    "file": "testdata/regression/audit/overlap_components.3mf",
+    "sha256": "19b4a534d20f1572d5da609180939df2ed3d4e12d0d28751cb96436e5e0442c6",
+    "volume_mm3": 15.0
+  },
+  {
+    "file": "testdata/regression/audit/overlap_items.3mf",
+    "sha256": "8d94971773ba1873fc3b2efc27c9d6c574a51461a5c3715bc6e785e917ab465b",
+    "volume_mm3": 15.0
+  },
+  {
+    "file": "testdata/regression/audit/disjoint_reversed.obj",
+    "sha256": "5eb0c620d04b1adcd6361f4388dee5d580722d3662d9620ab2647dfbd8c2cded",
+    "volume_mm3": 9.0
+  }
+]

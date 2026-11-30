@@ -1,0 +1,7 @@
+.idea/
+.DS_Store
+/vendor-sdk/
+/vendor-manifold/
+/build/
+/dist/
+*.test

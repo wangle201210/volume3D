@@ -1,0 +1,148 @@
+[
+  {
+    "file": "testdata/samples/cube_binary.stl",
+    "source_url": "https://raw.githubusercontent.com/H-h-Hh/dsh-stl-viewer/135b6e184e533311c41d2484d7d3a1c790d01563/test/fixtures/cube.stl",
+    "repo": "H-h-Hh/dsh-stl-viewer",
+    "source_path": "test/fixtures/cube.stl",
+    "sha256": "2f0e2e418f7e9ee63d03dd432f982f4c26afdb2752b23717ffd1747de0f53618",
+    "size": 684,
+    "unit": "mm",
+    "note": "Binary STL cube; source generator defines 20 mm sides",
+    "git_tree": "135b6e184e533311c41d2484d7d3a1c790d01563"
+  },
+  {
+    "file": "testdata/samples/cube.step",
+    "source_url": "https://raw.githubusercontent.com/H-h-Hh/dsh-stl-viewer/135b6e184e533311c41d2484d7d3a1c790d01563/test/fixtures/cube.step",
+    "repo": "H-h-Hh/dsh-stl-viewer",
+    "source_path": "test/fixtures/cube.step",
+    "sha256": "14923f39ca9b2421b3f14cb500459f1c2dafc7621b35b6e35a1a8606c1b860e8",
+    "size": 11498,
+    "unit": "file",
+    "note": "Negative case: Internet cube fixture with disconnected CAD topology; not accepted as a valid CAD solid",
+    "expected_error": "no CAD volume entities",
+    "git_tree": "135b6e184e533311c41d2484d7d3a1c790d01563"
+  },
+  {
+    "file": "testdata/samples/box.obj",
+    "source_url": "https://raw.githubusercontent.com/assimp/assimp/822c853f5e8b6534fb6a4ed7c9c489acd3cf58d0/test/models/OBJ/box.obj",
+    "repo": "assimp/assimp",
+    "source_path": "test/models/OBJ/box.obj",
+    "sha256": "65ad6ed518b8c0592a6f6f80773b8f65c17b80d6d17235447422a4ecd4746638",
+    "size": 410,
+    "unit": "mm",
+    "note": "Unitless OBJ; assume mm for this experiment",
+    "git_tree": "822c853f5e8b6534fb6a4ed7c9c489acd3cf58d0"
+  },
+  {
+    "file": "testdata/samples/box.3mf",
+    "source_url": "https://raw.githubusercontent.com/3MFConsortium/3mf-samples/665e20dc4d7777fd4c9702bca86a2d4028440337/examples/core/box.3mf",
+    "repo": "3MFConsortium/3mf-samples",
+    "source_path": "examples/core/box.3mf",
+    "sha256": "d45d18cbbc4f189c2951b5c8c400333c0de633c4b88608dc6f5416b8f7677524",
+    "size": 1176,
+    "unit": "file",
+    "note": "Official 3MF core sample",
+    "git_tree": "665e20dc4d7777fd4c9702bca86a2d4028440337"
+  },
+  {
+    "file": "testdata/samples/sphere.3mf",
+    "source_url": "https://raw.githubusercontent.com/3MFConsortium/3mf-samples/665e20dc4d7777fd4c9702bca86a2d4028440337/examples/core/sphere.3mf",
+    "repo": "3MFConsortium/3mf-samples",
+    "source_path": "examples/core/sphere.3mf",
+    "sha256": "6039ea72ed7822ff1441f556fea88b865078e6bd1937887735bf2d42007d8d74",
+    "size": 34075,
+    "unit": "file",
+    "note": "Official tessellated sphere sample",
+    "git_tree": "665e20dc4d7777fd4c9702bca86a2d4028440337"
+  },
+  {
+    "file": "testdata/samples/box_prod.3mf",
+    "source_url": "https://raw.githubusercontent.com/3MFConsortium/3mf-samples/665e20dc4d7777fd4c9702bca86a2d4028440337/examples/production/box_prod.3mf",
+    "repo": "3MFConsortium/3mf-samples",
+    "source_path": "examples/production/box_prod.3mf",
+    "sha256": "66c24c97b58a32a45b33c5e6537b03c981c4ad4a23623f5bbf344d8fcdfc612e",
+    "size": 10017,
+    "unit": "file",
+    "note": "Official 3MF production extension sample with UUID metadata; one mesh",
+    "git_tree": "665e20dc4d7777fd4c9702bca86a2d4028440337"
+  },
+  {
+    "file": "testdata/samples/cube_grid.3mf",
+    "source_url": "https://raw.githubusercontent.com/Ghostkeeper/SlicerTestModels/e1bbc8eec047c2fb604b71f7e4793c3e0189fd6d/3mf/cura_exports/cube_grid.3mf",
+    "repo": "Ghostkeeper/SlicerTestModels",
+    "source_path": "3mf/cura_exports/cube_grid.3mf",
+    "sha256": "5019e0393a04527d0746da983101fbcbac597dad84c7eaa1cf5ecb8824d233b7",
+    "size": 6928,
+    "unit": "file",
+    "note": "Original Cura fixture has inward-oriented outer shells; old absolute volume reported 36000 mm3; strict 3MF Positive filling validation now rejects it",
+    "git_tree": "e1bbc8eec047c2fb604b71f7e4793c3e0189fd6d",
+    "expected_error": "inward normals"
+  },
+  {
+    "file": "testdata/samples/cube_missing_corner.stl",
+    "source_url": "https://raw.githubusercontent.com/Ghostkeeper/SlicerTestModels/e1bbc8eec047c2fb604b71f7e4793c3e0189fd6d/broken/cube_missing_corner.stl",
+    "repo": "Ghostkeeper/SlicerTestModels",
+    "source_path": "broken/cube_missing_corner.stl",
+    "sha256": "9c04392124ef798d9c302411612bcb90727cc9e0bc9fb4bf485d1cb80fdb83ed",
+    "size": 2184,
+    "unit": "mm",
+    "note": "Negative case: non-watertight mesh",
+    "expected_error": "not a consistently wound closed surface",
+    "git_tree": "e1bbc8eec047c2fb604b71f7e4793c3e0189fd6d"
+  },
+  {
+    "file": "testdata/samples/red_cube_blue_cylinder.step",
+    "source_url": "https://raw.githubusercontent.com/cadquery/cadquery/d10fbbb6cb63020845a86107dd2b88279c06534b/tests/testdata/red_cube_blue_cylinder.step",
+    "repo": "cadquery/cadquery",
+    "source_path": "tests/testdata/red_cube_blue_cylinder.step",
+    "sha256": "1fd5c7d9325bcfb9863365faf84554f89e7e7a5e86760a0fc8d5db00619d9ef5",
+    "size": 18322,
+    "unit": "file",
+    "note": "CAD assembly with cube and cylinder",
+    "git_tree": "d10fbbb6cb63020845a86107dd2b88279c06534b"
+  },
+  {
+    "file": "testdata/samples/cube_ascii.stl",
+    "source_url": "https://raw.githubusercontent.com/ad-si/stl-models/7a8b0de5405b7be2667feb24b01a6823168173ca/polytopes/cube.ascii.stl",
+    "repo": "ad-si/stl-models",
+    "source_path": "polytopes/cube.ascii.stl",
+    "sha256": "57d6649229201df773648dc64eb76a1a3030dbd0c3b57b071417c0dd85aa28cc",
+    "size": 1381,
+    "unit": "mm",
+    "note": "ASCII STL cube from -1 to +1; assume mm",
+    "git_tree": "7a8b0de5405b7be2667feb24b01a6823168173ca"
+  },
+  {
+    "file": "testdata/samples/tetrahedron.stl",
+    "source_url": "https://raw.githubusercontent.com/ad-si/stl-models/7a8b0de5405b7be2667feb24b01a6823168173ca/polytopes/tetrahedron.ascii.stl",
+    "repo": "ad-si/stl-models",
+    "source_path": "polytopes/tetrahedron.ascii.stl",
+    "sha256": "5c94e3ffe860e9e168f6cefb966e4e5755202096cb06c5da0c87bcdad98065f9",
+    "size": 473,
+    "unit": "mm",
+    "note": "ASCII STL tetrahedron; assume mm",
+    "git_tree": "7a8b0de5405b7be2667feb24b01a6823168173ca"
+  },
+  {
+    "file": "testdata/samples/torus.stp",
+    "source_url": "https://raw.githubusercontent.com/gmsh-project/gmsh/80e219e2980c07c1f68ec377cf2332b5f7e631bf/examples/api/step_header_data.stp",
+    "repo": "gmsh-project/gmsh",
+    "source_path": "examples/api/step_header_data.stp",
+    "sha256": "8bee5ce2756d42c729566724e61028fc0b6ffea1bb3e6cd8544a9f7a7c079017",
+    "size": 4031,
+    "unit": "file",
+    "note": "Gmsh torus: major radius 1 mm, minor radius 0.2 mm",
+    "git_tree": "80e219e2980c07c1f68ec377cf2332b5f7e631bf"
+  },
+  {
+    "file": "testdata/samples/named_faces.stp",
+    "source_url": "https://raw.githubusercontent.com/gmsh-project/gmsh/80e219e2980c07c1f68ec377cf2332b5f7e631bf/benchmarks/step/named_faces.stp",
+    "repo": "gmsh-project/gmsh",
+    "source_path": "benchmarks/step/named_faces.stp",
+    "sha256": "fb6744de7ab9f3aacb648326249f7a77ebf553b3bd328d11fd328c7884373eea",
+    "size": 10195,
+    "unit": "file",
+    "note": "OpenCASCADE benchmark STEP with named faces",
+    "git_tree": "80e219e2980c07c1f68ec377cf2332b5f7e631bf"
+  }
+]
