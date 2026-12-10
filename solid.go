@@ -278,10 +278,13 @@ func intersectionSweep(a, b []triangle, same bool) bool {
 		right = triangleBoxes(b)
 	}
 	for i, x := range left {
-		for j, y := range right {
-			if same && j <= i {
-				continue
-			}
+		// Self checks only need each unordered pair once. Starting after i
+		// avoids revisiting every earlier face before the sorted sweep can break.
+		start := 0
+		if same {
+			start = i + 1
+		}
+		for _, y := range right[start:] {
 			if y.box.Min[0] > x.box.Max[0] {
 				break
 			}
