@@ -271,32 +271,150 @@ func pointInside(p vector, mesh []triangle) (bool, error) {
 
 func selfIntersects(mesh []triangle) bool  { return intersectionSweep(mesh, mesh, true) }
 func shellsIntersect(a, b []triangle) bool { return intersectionSweep(a, b, false) }
+
+// triangleNode stores an exact union bound over one contiguous range of face indices.
+// Leaves reference the original X-sorted faces, preserving each pair's predicate arguments.
+type triangleNode struct {
+	box         bounds
+	begin, end  int
+	left, right int
+}
+
+type triangleIndex struct {
+	faces   []triangleBox
+	indices []int
+	nodes   []triangleNode
+}
+
+// triangleLeafSize bounds narrow-phase work after hierarchical bounds pruning.
+const triangleLeafSize = 8
+
 func intersectionSweep(a, b []triangle, same bool) bool {
 	left := triangleBoxes(a)
 	right := left
 	if !same {
 		right = triangleBoxes(b)
 	}
-	for i, x := range left {
-		// Self checks only need each unordered pair once. Starting after i
-		// avoids revisiting every earlier face before the sorted sweep can break.
+	if len(left) == 0 || len(right) == 0 {
+		return false
+	}
+	next, hit := intersectionPrefix(left, right, same)
+	if hit || next == len(left) {
+		return hit
+	}
+	index := newTriangleIndex(right)
+	for i := next; i < len(left); i++ {
 		start := 0
 		if same {
 			start = i + 1
 		}
-		for _, y := range right[start:] {
-			if y.box.Min[0] > x.box.Max[0] {
+		if index.intersects(&left[i], start, 0, same) {
+			return true
+		}
+	}
+	return false
+}
+
+// intersectionPrefix finishes cheap/sparse sweeps without allocating a tree.
+// The linear budget bounds repeated work before dense inputs switch to indexing;
+// its returned face is retried in full, including the pair that exhausted the budget.
+func intersectionPrefix(left, right []triangleBox, same bool) (int, bool) {
+	budget := 4 * (len(left) + len(right))
+	for i := range left {
+		face := &left[i]
+		start := 0
+		if same {
+			start = i + 1
+		}
+		for j := start; j < len(right); j++ {
+			other := &right[j]
+			if other.box.Min[0] > face.box.Max[0] {
 				break
 			}
-			if y.box.Max[0] < x.box.Min[0] || !boxesTouch(x.box, y.box, 0) {
+			if budget == 0 {
+				return i, false
+			}
+			budget--
+			if !boxesTouch(face.box, other.box, 0) || same && shareVertex(face.triangle, other.triangle) {
 				continue
 			}
-			if same && shareVertex(x.triangle, y.triangle) {
-				continue
+			if trianglesTouch(face.triangle, other.triangle) {
+				return i, true
 			}
-			if trianglesTouch(x.triangle, y.triangle) {
-				return true
-			}
+		}
+	}
+	return len(left), false
+}
+
+// newTriangleIndex owns only bounds/index acceleration, never the source triangles.
+func newTriangleIndex(faces []triangleBox) triangleIndex {
+	index := triangleIndex{faces: faces, indices: make([]int, len(faces)), nodes: make([]triangleNode, 0, len(faces)/2+1)}
+	for i := range index.indices {
+		index.indices[i] = i
+	}
+	if len(faces) > 0 {
+		index.build(0, len(faces))
+	}
+	return index
+}
+
+// build partitions only indices, never the source triangles. Every node bound
+// contains all child face bounds, so pruning cannot exclude an overlapping pair.
+func (index *triangleIndex) build(begin, end int) int {
+	var box bounds
+	for _, i := range index.indices[begin:end] {
+		box.Add(index.faces[i].box.Min)
+		box.Add(index.faces[i].box.Max)
+	}
+	node := len(index.nodes)
+	index.nodes = append(index.nodes, triangleNode{box: box, begin: begin, end: end, left: -1, right: -1})
+	if end-begin <= triangleLeafSize {
+		return node
+	}
+	size := box.Size()
+	axis := 0
+	for i := 1; i < 3; i++ {
+		if size[i] > size[axis] {
+			axis = i
+		}
+	}
+	slices.SortFunc(index.indices[begin:end], func(i, j int) int {
+		a, b := index.faces[i].box, index.faces[j].box
+		ca, cb := a.Min[axis]/2+a.Max[axis]/2, b.Min[axis]/2+b.Max[axis]/2
+		if ca < cb {
+			return -1
+		}
+		if ca > cb {
+			return 1
+		}
+		return 0
+	})
+	mid := begin + (end-begin)/2
+	left, right := index.build(begin, mid), index.build(mid, end)
+	index.nodes[node].left, index.nodes[node].right = left, right
+	return node
+}
+
+// intersects retains the original inclusive bounds, adjacency and separating-axis
+// checks. Self tests visit each unordered pair in its original argument order.
+func (index *triangleIndex) intersects(face *triangleBox, start, node int, same bool) bool {
+	current := &index.nodes[node]
+	if !boxesTouch(face.box, current.box, 0) {
+		return false
+	}
+	if current.left >= 0 {
+		return index.intersects(face, start, current.left, same) || index.intersects(face, start, current.right, same)
+	}
+	for _, i := range index.indices[current.begin:current.end] {
+		if i < start {
+			continue
+		}
+		other := &index.faces[i]
+		if !boxesTouch(face.box, other.box, 0) || same && shareVertex(face.triangle, other.triangle) {
+			continue
+		}
+		if trianglesTouch(face.triangle, other.triangle) {
+			return true
 		}
 	}
 	return false
@@ -331,15 +449,21 @@ func trianglesTouch(a, b triangle) bool {
 	ea := [3]vector{a[1].Sub(a[0]), a[2].Sub(a[1]), a[0].Sub(a[2])}
 	eb := [3]vector{b[1].Sub(b[0]), b[2].Sub(b[1]), b[0].Sub(b[2])}
 	na, nb := ea[0].Cross(ea[1]), eb[0].Cross(eb[1])
-	axes := []vector{na, nb}
+	// The separating-axis test always uses 17 axes. Keep them on the stack
+	// rather than growing a slice for every candidate triangle pair.
+	axes := [17]vector{na, nb}
+	next := 2
 	for _, u := range ea {
 		for _, v := range eb {
-			axes = append(axes, u.Cross(v))
+			axes[next] = u.Cross(v)
+			next++
 		}
-		axes = append(axes, na.Cross(u))
+		axes[next] = na.Cross(u)
+		next++
 	}
 	for _, v := range eb {
-		axes = append(axes, nb.Cross(v))
+		axes[next] = nb.Cross(v)
+		next++
 	}
 	for _, axis := range axes {
 		length := math.Sqrt(axis.Dot(axis))

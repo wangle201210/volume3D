@@ -160,3 +160,101 @@ func BenchmarkSelfIntersectionSeparatedFaces(b *testing.B) {
 		})
 	}
 }
+
+// TestTriangleContactDoesNotAllocate preserves the allocation budget of the
+// hot narrow-phase check for separated, touching, crossing and coplanar faces.
+func TestTriangleContactDoesNotAllocate(t *testing.T) {
+	a := triangle{{0, 0, 0}, {2, 0, 0}, {0, 2, 0}}
+	for _, tc := range []struct {
+		name string
+		b    triangle
+		want bool
+	}{
+		{"separated", triangle{{0, 0, 3}, {2, 0, 3}, {0, 2, 3}}, false},
+		{"touching", triangle{{1, 0, 0}, {1, -1, 1}, {1, -1, -1}}, true},
+		{"crossing", triangle{{0.5, 0.5, -1}, {0.5, 0.5, 1}, {1, 0.5, 0}}, true},
+		{"coplanar", triangle{{0.2, 0.2, 0}, {0.4, 0.2, 0}, {0.2, 0.4, 0}}, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := trianglesTouch(a, tc.b); got != tc.want {
+				t.Fatalf("contact=%v, want %v", got, tc.want)
+			}
+			if allocations := testing.AllocsPerRun(100, func() { trianglesTouch(a, tc.b) }); allocations != 0 {
+				t.Fatalf("contact check allocated %g times", allocations)
+			}
+		})
+	}
+}
+
+// TestHierarchyMatchesAllPairs exercises deep trees, equal centers and a long
+// face spanning otherwise disjoint groups; a single late contact cannot hide behind an earlier match.
+func TestHierarchyMatchesAllPairs(t *testing.T) {
+	for _, count := range []int{0, 1, 7, 8, 9, 31, 32, 33, 97} {
+		for _, contact := range []bool{false, true} {
+			t.Run(fmt.Sprintf("faces-%d/contact-%v", count, contact), func(t *testing.T) {
+				left := []triangle{{{0, 0, 0}, {300, 0, 0}, {0, 2, 0}}}
+				right := make([]triangle, count)
+				for i := range right {
+					x, y, z := float64(i), float64(100+i), float64(i%3)
+					right[i] = triangle{{x, y, z}, {x + 1, y, z}, {x, y + 1, z}}
+				}
+				if contact && count > 0 {
+					right[count-1] = triangle{{96, 0.5, -1}, {96, 0.5, 1}, {97, 0.5, 0}}
+				}
+				before := slices.Clone(right)
+				if got, want := shellsIntersect(left, right), allPairsTouch(left, right, false); got != want {
+					t.Fatalf("cross-mesh check=%v, want %v", got, want)
+				}
+				if !slices.Equal(before, right) {
+					t.Fatal("hierarchy changed input triangles")
+				}
+				if len(right) > 0 {
+					index := newTriangleIndex(triangleBoxes(right))
+					face := triangleBoxes(left)[0]
+					if got, want := index.intersects(&face, 0, 0, false), allPairsTouch(left, right, false); got != want {
+						t.Fatalf("forced hierarchy check=%v, want %v", got, want)
+					}
+				}
+				mesh := append(slices.Clone(left), right...)
+				if got, want := selfIntersects(mesh), allPairsTouch(mesh, mesh, true); got != want {
+					t.Fatalf("self check=%v, want %v", got, want)
+				}
+			})
+		}
+	}
+	mesh := make([]triangle, 65)
+	for i := range mesh {
+		// Identical boxes and centroids must still form bounded-depth halves.
+		mesh[i] = triangle{{0, 0, 0}, {1, 0, 0}, {0, 1, 0}}
+	}
+	if selfIntersects(mesh) != allPairsTouch(mesh, mesh, true) {
+		t.Fatal("equal-center hierarchy differs from adjacency-aware all-pairs check")
+	}
+}
+
+// TestPrefixBudgetRetainsCurrentFace places the only hit at or after the
+// dense-prefix budget, so indexing must retry rather than skip that outer face.
+func TestPrefixBudgetRetainsCurrentFace(t *testing.T) {
+	for _, size := range []int{16, 65, 129} {
+		for _, hitFace := range []int{8, size - 1} {
+			left := make([]triangle, size)
+			right := make([]triangle, size)
+			for i := range left {
+				x, y := float64(i)*0.01, float64(i*4)
+				left[i] = triangle{{x, y, 0}, {x + 100, y, 0}, {x, y + 1, 0}}
+				right[i] = triangle{{x, y + 2, 0}, {x + 100, y + 2, 0}, {x, y + 3, 0}}
+			}
+			// Eight complete scans exhaust the budget. The only hit is either on
+			// the yielding face itself or on the last face reached after indexing.
+			right[size-1] = left[hitFace]
+			boxesA, boxesB := triangleBoxes(left), triangleBoxes(right)
+			next, hit := intersectionPrefix(boxesA, boxesB, false)
+			if hit || next != 8 {
+				t.Fatalf("dense prefix did not yield on face 8: next=%d hit=%v", next, hit)
+			}
+			if !shellsIntersect(left, right) || !allPairsTouch(left, right, false) {
+				t.Fatal("dense continuation lost the last-face contact")
+			}
+		}
+	}
+}
