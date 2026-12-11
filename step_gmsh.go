@@ -51,6 +51,14 @@ func stepVolume(filename string) (float64, vector, int, error) {
 	if ierr != 0 {
 		return 0, vector{}, 0, fmt.Errorf("set terminal: %d", ierr)
 	}
+	// All source solids are consumed by fuse_all_solids. Fast unbinding avoids
+	// repeated recursive boundary bookkeeping without changing the Boolean kernel.
+	unbinding := C.CString("Geometry.OCCFastUnbind")
+	defer C.free(unsafe.Pointer(unbinding))
+	C.gmshOptionSetNumber(unbinding, 2, &ierr)
+	if ierr != 0 {
+		return 0, vector{}, 0, fmt.Errorf("set CAD Boolean unbinding: %d", ierr)
+	}
 	option := C.CString("Geometry.OCCTargetUnit")
 	defer C.free(unsafe.Pointer(option))
 	value := C.CString("MM")
