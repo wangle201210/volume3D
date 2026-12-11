@@ -258,3 +258,41 @@ func TestPrefixBudgetRetainsCurrentFace(t *testing.T) {
 		}
 	}
 }
+
+// TestHierarchyBalancesSkewedCenters checks the sorting fallback and exact leaf
+// coverage when one distant face makes midpoint partitioning unbalanced.
+func TestHierarchyBalancesSkewedCenters(t *testing.T) {
+	mesh := make([]triangle, 1025)
+	for i := range mesh {
+		x := float64(i%4) * 0.01
+		mesh[i] = triangle{{x, 0, 0}, {x + 1, 0, 0}, {x, 1, 0}}
+	}
+	mesh[len(mesh)-1] = triangle{{1e6, 0, 0}, {1e6 + 1, 0, 0}, {1e6, 1, 0}}
+	index := newTriangleIndex(triangleBoxes(mesh))
+	seen := make(map[int]bool)
+	var inspect func(int, int)
+	inspect = func(node, depth int) {
+		if depth > 32 {
+			t.Fatal("unbalanced hierarchy")
+		}
+		current := index.nodes[node]
+		if current.left >= 0 {
+			if !boundsContains(current.box, index.nodes[current.left].box) || !boundsContains(current.box, index.nodes[current.right].box) {
+				t.Fatal("parent does not enclose both children")
+			}
+			inspect(current.left, depth+1)
+			inspect(current.right, depth+1)
+			return
+		}
+		for _, i := range index.indices[current.begin:current.end] {
+			if seen[i] || !boundsContains(current.box, index.faces[i].box) {
+				t.Fatal("duplicate or unenclosed leaf face")
+			}
+			seen[i] = true
+		}
+	}
+	inspect(0, 0)
+	if len(seen) != len(mesh) {
+		t.Fatal("hierarchy lost a face")
+	}
+}

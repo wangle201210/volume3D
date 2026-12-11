@@ -48,7 +48,8 @@ func unionMeshes(meshes [][]triangle, repair bool) (float64, error) {
 }
 
 func prepareSolids(mesh []triangle, repair bool) ([][]triangle, error) {
-	if _, err := signedMeshVolume(mesh); err != nil {
+	wholeVolume, err := signedMeshVolume(mesh)
+	if err != nil {
 		return nil, err
 	}
 	parts := connectedShells(mesh)
@@ -57,9 +58,14 @@ func prepareSolids(mesh []triangle, repair bool) ([][]triangle, error) {
 		if selfIntersects(part) {
 			return nil, fmt.Errorf("shell %d self-intersects or has non-adjacent touching faces", i+1)
 		}
-		v, err := signedMeshVolume(part)
-		if err != nil {
-			return nil, err
+		// A single connected shell retains the original triangle order, so its
+		// validated signed volume is exactly the whole-mesh result above.
+		v := wholeVolume
+		if len(parts) > 1 {
+			v, err = signedMeshVolume(part)
+			if err != nil {
+				return nil, err
+			}
 		}
 		if v == 0 || !isFinite(v) {
 			return nil, fmt.Errorf("shell %d has zero or invalid signed volume", i+1)
@@ -378,18 +384,31 @@ func (index *triangleIndex) build(begin, end int) int {
 			axis = i
 		}
 	}
-	slices.SortFunc(index.indices[begin:end], func(i, j int) int {
-		a, b := index.faces[i].box, index.faces[j].box
-		ca, cb := a.Min[axis]/2+a.Max[axis]/2, b.Min[axis]/2+b.Max[axis]/2
-		if ca < cb {
-			return -1
+	// Partition spatially in one pass. Fall back to a sorted median only for
+	// skewed/equal centers, keeping recursion balanced on adversarial inputs.
+	pivot := box.Min[axis]/2 + box.Max[axis]/2
+	mid := begin
+	for i := begin; i < end; i++ {
+		face := index.faces[index.indices[i]].box
+		if face.Min[axis]/2+face.Max[axis]/2 < pivot {
+			index.indices[mid], index.indices[i] = index.indices[i], index.indices[mid]
+			mid++
 		}
-		if ca > cb {
-			return 1
-		}
-		return 0
-	})
-	mid := begin + (end-begin)/2
+	}
+	if min(mid-begin, end-mid) < (end-begin)/4 {
+		slices.SortFunc(index.indices[begin:end], func(i, j int) int {
+			a, b := index.faces[i].box, index.faces[j].box
+			ca, cb := a.Min[axis]/2+a.Max[axis]/2, b.Min[axis]/2+b.Max[axis]/2
+			if ca < cb {
+				return -1
+			}
+			if ca > cb {
+				return 1
+			}
+			return 0
+		})
+		mid = begin + (end-begin)/2
+	}
 	left, right := index.build(begin, mid), index.build(mid, end)
 	index.nodes[node].left, index.nodes[node].right = left, right
 	return node
