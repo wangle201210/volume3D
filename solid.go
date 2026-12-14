@@ -168,8 +168,9 @@ func prepareSolids(mesh []triangle, repair bool) ([][]triangle, error) {
 }
 
 func connectedShells(mesh []triangle) [][]triangle {
-	ids := make(map[vector]int)
-	edges := make(map[faceEdge]int)
+	// signedMeshVolume has already verified exactly two uses per edge.
+	ids := make(map[vector]int, len(mesh)/2+2)
+	edges := make(map[faceEdge]int, len(mesh)*3/2)
 	parent := make([]int, len(mesh))
 	for i := range parent {
 		parent[i] = i
@@ -203,6 +204,21 @@ func connectedShells(mesh []triangle) [][]triangle {
 			} else {
 				edges[key] = i
 			}
+		}
+	}
+	// A single component is already in the desired order. The consumer
+	// treats it as read-only (reverseMesh and solid assembly each copy).
+	if len(mesh) > 0 {
+		first := find(0)
+		single := true
+		for i := 1; i < len(mesh); i++ {
+			if find(i) != first {
+				single = false
+				break
+			}
+		}
+		if single {
+			return [][]triangle{mesh}
 		}
 	}
 	index := make(map[int]int)

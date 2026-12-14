@@ -59,6 +59,9 @@ type Options struct {
 	// TempDir is the parent for temporary STEP snapshots. Empty uses os.TempDir.
 	// Files created by this package are removed before the call returns.
 	TempDir string
+	// RepairSTL permits bounded local repairs on a private mesh after strict
+	// validation fails. It has no effect on other formats.
+	RepairSTL bool
 }
 
 // Result describes a successful model calculation. On error, volume and dimension
@@ -80,6 +83,8 @@ type Result struct {
 	Instances    int        `json:"mesh_instances,omitzero"`
 	Solids       int        `json:"cad_solids,omitzero"`
 	Notes        []string   `json:"notes,omitempty"`
+	// Repaired is true only when measurement required a validated in-memory repair.
+	Repaired bool `json:"repaired,omitempty"`
 }
 
 var (
@@ -222,6 +227,13 @@ func Calculate(data []byte, options Options) (Result, error) {
 		}
 	}
 	volume, err := unionMeshes(meshes, format != Format3MF)
+	if err != nil && format == FormatSTL && options.RepairSTL {
+		// Never publish an estimate. Keep the original failure if a bounded
+		// repair cannot pass the very same solid and native union checks.
+		if measured, ok := repairedSTLVolume(meshes[0]); ok {
+			volume, err, result.Repaired = measured, nil, true
+		}
+	}
 	if err != nil {
 		return result, apiError("geometry", format, fmt.Errorf("%w: %w", ErrInvalidGeometry, err))
 	}
@@ -239,6 +251,9 @@ func Calculate(data []byte, options Options) (Result, error) {
 	result.DimensionsMM = box.Size()
 	result.Instances = len(meshes)
 	result.Notes = []string{"Closed shells and non-adjacent surface intersections checked; cavity containment uses winding numbers", "STL/OBJ globally reversed shell trees are normalized; 3MF Positive fill retains cavity winding", "All mesh volumes use native Manifold solid integration and Boolean union"}
+	if result.Repaired {
+		result.Notes = append(result.Notes, "Volume measured on a locally repaired STL copy. Hash, dimensions and face count describe the original file.")
+	}
 	return result, nil
 }
 

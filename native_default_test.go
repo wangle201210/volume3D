@@ -5,6 +5,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -30,6 +31,10 @@ func TestDefaultNativeBackendsAgainstReferences(t *testing.T) {
 	for _, ref := range refs {
 		t.Run(ref.File, func(t *testing.T) {
 			r, err := volume3d.CalculateFile(ref.File, volume3d.Options{Unit: volume3d.UnitMillimeter, ExpectedSHA256: ref.SHA256})
+			retry, retryErr := volume3d.CalculateFile(ref.File, volume3d.Options{Unit: volume3d.UnitMillimeter, ExpectedSHA256: ref.SHA256, RepairSTL: true})
+			if (err == nil) != (retryErr == nil) || !reflect.DeepEqual(r, retry) {
+				t.Fatalf("repair option changed reference result: %+v, %v", retry, retryErr)
+			}
 			if ref.ExpectedError != "" {
 				if err == nil || !strings.Contains(err.Error(), ref.ExpectedError) {
 					t.Fatalf("expected %q, got %v", ref.ExpectedError, err)

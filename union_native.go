@@ -16,11 +16,17 @@ import (
 )
 
 func nativeUnionVolume(solids [][]triangle) (float64, error) {
-	var vertices []C.double
-	var indices []C.uint64_t
+	// For closed shells the typical vertex count is about half the
+	// number of triangles. These are capacity hints, never geometry limits.
+	faces := 0
+	for _, solid := range solids {
+		faces += len(solid)
+	}
+	vertices := make([]C.double, 0, 3*(faces/2+2*len(solids)))
+	indices := make([]C.uint64_t, 0, 3*faces)
 	vo, io := []C.size_t{0}, []C.size_t{0}
 	for _, solid := range solids {
-		ids := make(map[vector]C.uint64_t)
+		ids := make(map[vector]C.uint64_t, len(solid)/2+2)
 		for _, t := range solid {
 			for _, p := range t {
 				id, ok := ids[p]

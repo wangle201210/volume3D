@@ -46,8 +46,10 @@ func signedMeshVolume(mesh []triangle) (float64, error) {
 	if len(mesh) == 0 {
 		return 0, errors.New("no triangles")
 	}
-	vertices := make(map[vector]int)
-	edges := make(map[edge]edgeUse)
+	// Cap the initial reservation for large inputs that may fail on the first face.
+	hint := min(len(mesh), 500_000)
+	vertices := make(map[vector]int, hint/2+2)
+	edges := make(map[edge]edgeUse, 3*hint/2)
 	ref := mesh[0][0]
 	sum, correction := 0.0, 0.0
 	for ti, t := range mesh {
