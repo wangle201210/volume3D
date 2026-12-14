@@ -8,7 +8,9 @@ import (
 
 // Repair is a second chance for local defects, never a general remesher.
 // Bound extra memory on malformed inputs independently of the strict path.
-const maxRepairFaces = 500_000
+func withinRepairBudget(faces int) bool {
+	return faces >= 4 && faces <= 1_000_000
+}
 
 type facet [3]int
 
@@ -132,7 +134,7 @@ func (m *repairMesh) splitFlatFaces() bool {
 }
 
 func repairedSTLVolume(src []triangle) (float64, bool) {
-	if len(src) < 4 || len(src) > maxRepairFaces {
+	if !withinRepairBudget(len(src)) {
 		return 0, false
 	}
 	m := indexRepairMesh(src)

@@ -14,6 +14,15 @@ import (
 	"testing"
 )
 
+// Test the inclusive limit without allocating a million-face mesh in every CI run.
+func TestSTLRepairFaceBudget(t *testing.T) {
+	for _, n := range []int{3, 4, 500_001, 999_999, 1_000_000, 1_000_001} {
+		if withinRepairBudget(n) != (n >= 4 && n <= 1_000_000) {
+			t.Errorf("unexpected STL repair eligibility for %d faces", n)
+		}
+	}
+}
+
 // Use only generated geometry and the existing public samples.
 func repairCube(t *testing.T) []triangle {
 	t.Helper()
