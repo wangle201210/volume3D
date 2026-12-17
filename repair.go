@@ -15,11 +15,12 @@ func withinRepairBudget(faces int) bool {
 type facet [3]int
 
 type repairMesh struct {
-	points  []vector
-	faces   []facet
-	span    float64
-	area    float64
-	changed bool
+	points     []vector
+	faces      []facet
+	span       float64
+	area       float64
+	changed    bool
+	planarFlip bool
 }
 
 func (m *repairMesh) triangle(f facet) triangle {
@@ -153,7 +154,9 @@ func repairedSTLVolume(src []triangle) (float64, bool) {
 	if !isFinite(before) || before == 0 {
 		return 0, false
 	}
-	if !m.relaxCrossings(mesh) || !m.changed {
+	// A planar flip preserves the surface boundary exactly. Send it directly
+	// through strict validation without applying any additional displacement.
+	if !m.planarFlip && (!m.relaxCrossings(mesh) || !m.changed) {
 		return 0, false
 	}
 	var area float64
@@ -250,7 +253,14 @@ func (m *repairMesh) closeSurface() bool {
 		}
 	}
 	if sizes[main] == len(parent) {
-		return m.fillGaps(edges)
+		if !m.fillGaps(edges) {
+			return false
+		}
+		// Reuse the seam index only when no earlier repair changed topology.
+		if !m.changed {
+			m.planarFlip = m.flipSliver(edges)
+		}
+		return true
 	}
 	if len(parent)-sizes[main] > min(2048, max(1, len(parent)/100)) {
 		return false
@@ -361,4 +371,54 @@ func (m *repairMesh) fillGaps(edges map[edge]seam) bool {
 		m.changed = true
 	}
 	return len(next) == 0
+}
+
+// flipSliver replaces one folded diagonal in an otherwise closed mesh.
+// Only an exactly planar triangle with its tip strictly inside the opposing
+// face qualifies. The two new faces must both follow the larger face.
+// Stop after one flip: the seam index describes the original triangles.
+func (m *repairMesh) flipSliver(edges map[edge]seam) bool {
+	// Limit the inverted height to 10 microns and 0.01% of the model span.
+	limit := min(0.01, m.span*0.0001)
+	for i, f := range m.faces {
+		t := m.triangle(f)
+		n := normal(t)
+		longest := 0.0
+		var k int
+		for j, p := range t {
+			d := p.Sub(t[(j+1)%3])
+			if d.Dot(d) > longest {
+				longest, k = d.Dot(d), j
+			}
+		}
+		if n.Dot(n) > limit*limit*longest {
+			continue
+		}
+		a, b, c := f[k], f[(k+1)%3], f[(k+2)%3]
+		key, sign := side(a, b)
+		// fillGaps verified two opposite uses of every edge. Select the
+		// neighbor traversing b -> a, and its remaining vertex d.
+		pair := edges[key]
+		other := pair.first
+		if other == (i+1)*sign {
+			other = pair.second
+		}
+		j := -other*sign - 1
+		g := m.faces[j]
+		d := g[(slices.Index(g[:], a)+1)%3]
+		diagonal, _ := side(c, d)
+		if _, exists := edges[diagonal]; exists {
+			continue
+		}
+		ref := normal(m.triangle(g))
+		if n.Dot(ref) >= 0 || ref.Dot(m.points[c].Sub(m.points[a])) != 0 || n.Cross(ref) != (vector{}) {
+			continue
+		}
+		u, v := facet{b, c, d}, facet{a, d, c}
+		if normal(m.triangle(u)).Dot(ref) > 0 && normal(m.triangle(v)).Dot(ref) > 0 {
+			m.faces[i], m.faces[j] = u, v
+			return true
+		}
+	}
+	return false
 }

@@ -207,3 +207,50 @@ func BenchmarkSTLRepair(b *testing.B) {
 		}
 	}
 }
+
+// A vertex just inside the diagonal of the top face creates an inverted
+// sliver. The point belongs to the other side of that diagonal in the fan.
+func TestRepairCoplanarSliver(t *testing.T) {
+	cube := repairCube(t)
+	a, b, c, d := cube[8][0], cube[8][1], cube[8][2], cube[9][1]
+	p := vector{0, 0.0001, 1}
+	// Triangulate the lower half using p, leaving the upper triangle whole.
+	// Split the lower fan once so its contact is between non-adjacent faces.
+	q, r := vector{0, -.5, 1}, vector{.5, -.4, 1}
+	mesh := append(slices.Clone(cube[:8]), cube[10:]...)
+	mesh = append(mesh, triangle{a, b, c}, triangle{b, a, p},
+		triangle{a, d, q}, triangle{d, b, r}, triangle{d, r, q},
+		triangle{b, p, r}, triangle{p, q, r}, triangle{p, a, q})
+	checkRepair(t, mesh, 8)
+	checkRepair(t, reverseMesh(mesh), 8)
+
+	// Do not flatten a non-planar contact or a larger fold.
+	for _, tip := range []vector{{0, 0.0001, 0.9999}, {0, 0.01, 1}} {
+		bad := slices.Clone(mesh)
+		for i := range bad {
+			for j, v := range bad[i] {
+				if v == p {
+					bad[i][j] = tip
+				}
+			}
+		}
+		m := indexRepairMesh(bad)
+		if m.flipSliver(m.seams()) {
+			t.Fatalf("unsafe diagonal replacement at %v", tip)
+		}
+	}
+	// A second, independent defect must still fail strict validation.
+	both := slices.Clone(mesh)
+	for i, t := range mesh[10:] {
+		for k, v := range t {
+			t[k][2] = -v[2]
+		}
+		t[0], t[1] = t[1], t[0]
+		if i < 2 {
+			both[8+i] = t
+		} else {
+			both = append(both, t)
+		}
+	}
+	checkRepair(t, both, 0)
+}
