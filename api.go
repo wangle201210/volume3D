@@ -67,6 +67,8 @@ type Options struct {
 	// FastSTL permits signed volume for one closed, consistently wound shell.
 	// Self-intersections can bias the result. Other meshes retain strict checks.
 	FastSTL bool
+	// FastCAD sums imported STEP/STP solids without union. Overlaps count repeatedly.
+	FastCAD bool
 }
 
 // Result describes a successful model calculation. On error, volume and dimension
@@ -283,7 +285,7 @@ func calculateCAD(data []byte, options Options, result Result) (Result, error) {
 	if err := os.WriteFile(filename, data, 0600); err != nil {
 		return result, apiError("snapshot", FormatSTEP, err)
 	}
-	volume, dimensions, solids, err := stepVolume(filename)
+	volume, dimensions, solids, err := stepVolume(filename, options.FastCAD)
 	if err != nil {
 		return result, apiError("geometry", FormatSTEP, fmt.Errorf("%w: %w", ErrInvalidGeometry, err))
 	}
@@ -291,7 +293,11 @@ func calculateCAD(data []byte, options Options, result Result) (Result, error) {
 		return result, apiError("geometry", FormatSTEP, ErrInvalidGeometry)
 	}
 	result.VolumeMM3, result.VolumeCM3, result.DimensionsMM, result.Solids = volume, volume/1000, dimensions, solids
-	result.Notes = []string{"CAD bodies are Boolean-unioned before volume integration"}
+	if options.FastCAD {
+		result.Notes = []string{"Imported CAD solid volumes are summed without union. Overlapping regions count repeatedly."}
+	} else {
+		result.Notes = []string{"CAD bodies are Boolean-unioned before volume integration"}
+	}
 	return result, nil
 }
 

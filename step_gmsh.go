@@ -36,7 +36,8 @@ import (
 
 var cadMutex sync.Mutex
 
-func stepVolume(filename string) (float64, vector, int, error) {
+// stepVolume keeps both import modes under the same global Gmsh lock and unit policy.
+func stepVolume(filename string, fast bool) (float64, vector, int, error) {
 	cadMutex.Lock()
 	defer cadMutex.Unlock()
 	var ierr C.int
@@ -51,14 +52,6 @@ func stepVolume(filename string) (float64, vector, int, error) {
 	if ierr != 0 {
 		return 0, vector{}, 0, fmt.Errorf("set terminal: %d", ierr)
 	}
-	// All source solids are consumed by fuse_all_solids. Fast unbinding avoids
-	// repeated recursive boundary bookkeeping without changing the Boolean kernel.
-	unbinding := C.CString("Geometry.OCCFastUnbind")
-	defer C.free(unsafe.Pointer(unbinding))
-	C.gmshOptionSetNumber(unbinding, 2, &ierr)
-	if ierr != 0 {
-		return 0, vector{}, 0, fmt.Errorf("set CAD Boolean unbinding: %d", ierr)
-	}
 	option := C.CString("Geometry.OCCTargetUnit")
 	defer C.free(unsafe.Pointer(option))
 	value := C.CString("MM")
@@ -69,12 +62,34 @@ func stepVolume(filename string) (float64, vector, int, error) {
 	}
 	file := C.CString(filename)
 	defer C.free(unsafe.Pointer(file))
-	C.gmshOpen(file, &ierr)
-	if ierr != 0 {
-		return 0, vector{}, 0, fmt.Errorf("gmshOpen: %d", ierr)
-	}
-	if e := C.fuse_all_solids(); e != 0 {
-		return 0, vector{}, 0, fmt.Errorf("CAD Boolean union failed: %d", e)
+	if fast {
+		// Direct OCC import skips Gmsh model synchronization. Query only the
+		// resulting volume entities below, never standalone faces or curves.
+		var imported *C.int
+		var n C.size_t
+		format := C.CString("step")
+		C.gmshModelOccImportShapes(file, &imported, &n, 1, format, &ierr)
+		C.free(unsafe.Pointer(format))
+		C.gmshFree(unsafe.Pointer(imported))
+		if ierr != 0 {
+			return 0, vector{}, 0, fmt.Errorf("gmshModelOccImportShapes: %d", ierr)
+		}
+	} else {
+		// All source solids are consumed by fuse_all_solids. Fast unbinding avoids
+		// repeated recursive boundary bookkeeping without changing the Boolean kernel.
+		unbinding := C.CString("Geometry.OCCFastUnbind")
+		defer C.free(unsafe.Pointer(unbinding))
+		C.gmshOptionSetNumber(unbinding, 2, &ierr)
+		if ierr != 0 {
+			return 0, vector{}, 0, fmt.Errorf("set CAD Boolean unbinding: %d", ierr)
+		}
+		C.gmshOpen(file, &ierr)
+		if ierr != 0 {
+			return 0, vector{}, 0, fmt.Errorf("gmshOpen: %d", ierr)
+		}
+		if e := C.fuse_all_solids(); e != 0 {
+			return 0, vector{}, 0, fmt.Errorf("CAD Boolean union failed: %d", e)
+		}
 	}
 	var tags *C.int
 	var count C.size_t
@@ -94,6 +109,9 @@ func stepVolume(filename string) (float64, vector, int, error) {
 		C.gmshModelOccGetMass(entities[i], entities[i+1], &mass, &ierr)
 		if ierr != 0 {
 			return 0, vector{}, 0, fmt.Errorf("get volume: %d", ierr)
+		}
+		if fast && (!isFinite(float64(mass)) || mass <= 0) {
+			return 0, vector{}, 0, errors.New("invalid CAD solid volume")
 		}
 		volume += float64(mass)
 		var x0, y0, z0, x1, y1, z1 C.double

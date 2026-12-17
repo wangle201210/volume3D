@@ -58,3 +58,33 @@ func TestCADMixedBooleanContacts(t *testing.T) {
 		}
 	}
 }
+
+// TestFastCAD separates the sum of eight 2mm cubes and one 1mm cube
+// from the union, including coincident, contained and overlapping bodies.
+func TestFastCAD(t *testing.T) {
+	const fixture = "testdata/regression/fixtures/mixed_boolean_solids.step"
+	for _, format := range []Format{FormatSTP, FormatSTEP} {
+		for _, fast := range []bool{true, false} {
+			r, err := CalculateFile(fixture, Options{Format: format, FastCAD: fast})
+			if err != nil {
+				t.Fatal(err)
+			}
+			want, count := 55.0, 5
+			if fast {
+				want, count = 65, 9
+			}
+			assertNear(t, r.VolumeMM3, want)
+			if r.Solids != count || r.Backend != BackendOpenCASCADE || r.Format != FormatSTEP || len(r.Notes) == 0 || strings.Contains(r.Notes[0], "without union") != fast {
+				t.Fatalf("unexpected CAD result: %+v", r)
+			}
+			for axis, extent := range []float64{34, 4, 3} {
+				if math.Abs(r.DimensionsMM[axis]-extent) > 1e-6 {
+					t.Fatal(r.DimensionsMM)
+				}
+			}
+		}
+	}
+	if _, err := CalculateFile("testdata/samples/cube.step", Options{FastCAD: true}); err == nil {
+		t.Fatal("accepted a surface-only model")
+	}
+}
