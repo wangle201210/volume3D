@@ -4,7 +4,7 @@ Go SDK，计算 STL、OBJ、3MF、STEP/STP 模型的几何并集体积。包名 
 
 ## 初始化依赖
 
-SDK 默认使用 cgo 原生后端，所有网格体积与求并均由 Manifold 计算，STEP/STP 通过 Gmsh 使用 OpenCASCADE 计算。初始化依赖后直接调用，不需要自定义构建标签：
+SDK 默认使用 cgo 原生后端，严格模式下网格体积与求并均由 Manifold 计算，STEP/STP 通过 Gmsh 使用 OpenCASCADE 计算。初始化依赖后直接调用，不需要自定义构建标签：
 
 ```sh
 git clone https://github.com/wangle201210/volume3D.git
@@ -80,6 +80,10 @@ STL/OBJ 必须明确指定单位；支持毫米、厘米、米、英寸、英尺
 
 默认输入大小上限为 128 MiB。`MaxBytes` 为零使用默认值，负值报错。Reader 最多额外读取一个字节以判断是否超限。
 
+## 可选的 STL 快速计量
+
+`FastSTL: true` 对边成对闭合、面朝向一致的单壳体计算有向体积的绝对值。仅当体积为正、有限且不超过包围盒体积（允许浮点舍入）时返回 `BackendSignedVolume`。这条路径跳过自相交检测，交叠或反向区域可能造成高估或低估。多壳体、空腔和未通过基础检查的输入回到严格路径，仍按 `RepairSTL` 决定是否修复。SDK 默认保持严格模式，其他格式不受影响。
+
 ## 可选的 STL 局部修复
 
 默认严格校验。传入 `Options{Unit: UnitMillimeter, RepairSTL: true}` 后，只有严格计量失败的 STL 才进入修复。SDK 在内存里处理同向重复面、退化面、少量附着的多余面、微小三角孔和局部自交，最后重新进行封闭性、朝向、自交及原生实体校验。有效模型和其他格式沿用原路径。
@@ -99,7 +103,7 @@ STL/OBJ 必须明确指定单位；支持毫米、厘米、米、英寸、英尺
 | `DimensionsMM` | X、Y、Z 方向的包围尺寸；CAD 包围盒可能是保守估计，不用于推导体积 |
 | `Format` | 规范化后的格式 |
 | `SHA256` | 实际计算的输入快照哈希 |
-| `Backend` | `BackendManifold` 或 `BackendOpenCASCADE` |
+| `Backend` | `BackendManifold`、`BackendSignedVolume` 或 `BackendOpenCASCADE` |
 | `Triangles` / `Instances` | 网格三角形数和实例数 |
 | `Solids` | CAD 求并后的实体数 |
 | `Notes` | 当前计算路径及几何处理说明 |

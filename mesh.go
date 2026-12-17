@@ -43,6 +43,38 @@ func (b bounds) Size() vector { return b.Max.Sub(b.Min) }
 // cancellation for models located far from the global origin. The input must
 // already encode outer shells and cavity shells with the correct relative winding.
 func signedMeshVolume(mesh []triangle) (float64, error) {
+	return integrateMesh(mesh, nil)
+}
+
+// fastSTLVolume admits only one edge-connected shell. Disconnected solids
+// and cavities need the strict kernel's containment and union semantics.
+func fastSTLVolume(mesh []triangle) (float64, vector, bool) {
+	if len(mesh) < 4 {
+		return 0, vector{}, false
+	}
+	parents := make([]int, len(mesh))
+	sum, err := integrateMesh(mesh, parents)
+	if err != nil || !isFinite(sum) || sum == 0 {
+		return 0, vector{}, false
+	}
+	root := faceRoot(parents, 0)
+	for i := 1; i < len(parents); i++ {
+		if faceRoot(parents, i) != root {
+			return 0, vector{}, false
+		}
+	}
+	size := meshBounds(mesh).Size()
+	box := size[0] * size[1] * size[2]
+	volume := math.Abs(sum)
+	if !isFinite(box) || box <= 0 || volume > box*(1+1e-12) || volume/1000 == 0 {
+		return 0, vector{}, false
+	}
+	return volume, size, true
+}
+
+// integrateMesh also joins adjacent faces when parents is supplied. Store
+// the signed first face index until the second use to reuse the edge map.
+func integrateMesh(mesh []triangle, parents []int) (float64, error) {
 	if len(mesh) == 0 {
 		return 0, errors.New("no triangles")
 	}
@@ -53,6 +85,9 @@ func signedMeshVolume(mesh []triangle) (float64, error) {
 	ref := mesh[0][0]
 	sum, correction := 0.0, 0.0
 	for ti, t := range mesh {
+		if parents != nil {
+			parents[ti] = ti
+		}
 		var ids [3]int
 		for i, p := range t {
 			for _, x := range p {
@@ -79,8 +114,24 @@ func signedMeshVolume(mesh []triangle) (float64, error) {
 			}
 			e := edge{a, b}
 			u := edges[e]
+			if parents != nil {
+				switch u.Count {
+				case 0:
+					u.Direction = (ti + 1) * dir
+				case 1:
+					other := -dir*u.Direction - 1
+					if other < 0 {
+						return 0, errors.New("inconsistent edge orientation")
+					}
+					parents[faceRoot(parents, ti)] = faceRoot(parents, other)
+					u.Direction = 0
+				default:
+					return 0, errors.New("non-manifold edge")
+				}
+			} else {
+				u.Direction += dir
+			}
 			u.Count++
-			u.Direction += dir
 			edges[e] = u
 		}
 		term := t[0].Sub(ref).Dot(t[1].Sub(ref).Cross(t[2].Sub(ref))) / 6

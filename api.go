@@ -38,8 +38,10 @@ const (
 type Backend string
 
 const (
-	BackendManifold    Backend = "manifold"
-	BackendOpenCASCADE Backend = "opencascade"
+	// BackendSignedVolume integrates a single closed STL shell without intersection tests.
+	BackendSignedVolume Backend = "signed-volume"
+	BackendManifold     Backend = "manifold"
+	BackendOpenCASCADE  Backend = "opencascade"
 )
 
 // DefaultMaxBytes limits the input snapshot to 128 MiB unless Options overrides it.
@@ -62,6 +64,9 @@ type Options struct {
 	// RepairSTL permits bounded local repairs on a private mesh after strict
 	// validation fails. It has no effect on other formats.
 	RepairSTL bool
+	// FastSTL permits signed volume for one closed, consistently wound shell.
+	// Self-intersections can bias the result. Other meshes retain strict checks.
+	FastSTL bool
 }
 
 // Result describes a successful model calculation. On error, volume and dimension
@@ -216,6 +221,15 @@ func Calculate(data []byte, options Options) (Result, error) {
 		for i := range mesh {
 			for j := range 3 {
 				mesh[i][j] = mesh[i][j].Scale(scale)
+			}
+		}
+		if format == FormatSTL && options.FastSTL {
+			if volume, size, ok := fastSTLVolume(mesh); ok {
+				result.Backend = BackendSignedVolume
+				result.VolumeMM3, result.VolumeCM3 = volume, volume/1000
+				result.DimensionsMM, result.Triangles, result.Instances = size, len(mesh), 1
+				result.Notes = []string{"Single closed shell with consistent winding. Signed volume may be inaccurate for self-intersections, which were not checked."}
+				return result, nil
 			}
 		}
 		meshes = [][]triangle{mesh}

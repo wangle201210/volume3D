@@ -167,6 +167,15 @@ func prepareSolids(mesh []triangle, repair bool) ([][]triangle, error) {
 	return solids, nil
 }
 
+// faceRoot compresses the path in an edge-connected face forest.
+func faceRoot(parent []int, i int) int {
+	for parent[i] != i {
+		parent[i] = parent[parent[i]]
+		i = parent[i]
+	}
+	return i
+}
+
 func connectedShells(mesh []triangle) [][]triangle {
 	// signedMeshVolume has already verified exactly two uses per edge.
 	ids := make(map[vector]int, len(mesh)/2+2)
@@ -175,14 +184,7 @@ func connectedShells(mesh []triangle) [][]triangle {
 	for i := range parent {
 		parent[i] = i
 	}
-	var find func(int) int
-	find = func(i int) int {
-		for parent[i] != i {
-			parent[i] = parent[parent[i]]
-			i = parent[i]
-		}
-		return i
-	}
+	find := func(i int) int { return faceRoot(parent, i) }
 	for i, t := range mesh {
 		var vi [3]int
 		for j, p := range t {
