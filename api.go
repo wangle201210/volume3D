@@ -40,8 +40,10 @@ type Backend string
 const (
 	// BackendSignedVolume integrates a single closed STL shell without intersection tests.
 	BackendSignedVolume Backend = "signed-volume"
-	BackendManifold     Backend = "manifold"
-	BackendOpenCASCADE  Backend = "opencascade"
+	// BackendEstimatedVolume denotes a cross-checked estimate, not a certified solid.
+	BackendEstimatedVolume Backend = "estimated-volume"
+	BackendManifold        Backend = "manifold"
+	BackendOpenCASCADE     Backend = "opencascade"
 )
 
 // DefaultMaxBytes limits the input snapshot to 128 MiB unless Options overrides it.
@@ -67,6 +69,9 @@ type Options struct {
 	// FastSTL permits signed volume for one closed, consistently wound shell.
 	// Self-intersections can bias the result. Other meshes retain strict checks.
 	FastSTL bool
+	// EstimateSTL allows a bounded estimate only with FastSTL and only if
+	// strict measurement and any requested local repair were unsuccessful.
+	EstimateSTL bool
 	// FastCAD sums imported STEP/STP solids without union. Overlaps count repeatedly.
 	FastCAD bool
 }
@@ -244,10 +249,18 @@ func Calculate(data []byte, options Options) (Result, error) {
 	}
 	volume, err := unionMeshes(meshes, format != Format3MF)
 	if err != nil && format == FormatSTL && options.RepairSTL {
-		// Never publish an estimate. Keep the original failure if a bounded
-		// repair cannot pass the very same solid and native union checks.
+		// A repair must still pass the full solid checks.
 		if measured, ok := repairedSTLVolume(meshes[0]); ok {
 			volume, err, result.Repaired = measured, nil, true
+		}
+	}
+	if err != nil && format == FormatSTL && options.FastSTL && options.EstimateSTL {
+		if measured, ok := estimateSTL(meshes[0]); ok {
+			result.Backend = BackendEstimatedVolume
+			result.VolumeMM3, result.VolumeCM3 = measured, measured/1000
+			result.DimensionsMM, result.Triangles, result.Instances = meshBounds(meshes[0]).Size(), len(meshes[0]), 1
+			result.Notes = []string{"Estimated STL union. Cross-check spread at most 1%, not a guarantee of accuracy or printability."}
+			return result, nil
 		}
 	}
 	if err != nil {
