@@ -69,3 +69,46 @@ func TestEstimateLimit(t *testing.T) {
 		t.Fatal("incorrect one-percent gate")
 	}
 }
+
+// TestFastSTLOrder distinguishes early estimates from the two fallback paths.
+func TestFastSTLOrder(t *testing.T) {
+	cube := repairCube(t)
+	inner := slices.Clone(cube)
+	for i, t := range inner {
+		for j, p := range t {
+			inner[i][j] = p.Scale(.5)
+		}
+	}
+	cavity := append(slices.Clone(cube), reverseMesh(inner)...)
+	for i, t := range inner {
+		for j, p := range t {
+			inner[i][j] = p.Add(vector{3, 0, 0})
+		}
+	}
+	disjoint := append(slices.Clone(cube), reverseMesh(inner)...)
+	duplicate := append(slices.Clone(cube), cube[0])
+	for _, tc := range []struct {
+		name     string
+		mesh     []triangle
+		strict   bool
+		backend  Backend
+		repaired bool
+		volume   float64
+	}{
+		{"fast", cube, false, BackendSignedVolume, false, 8},
+		{"estimate before strict", cavity, false, BackendEstimatedVolume, false, 7},
+		{"strict skips estimate", cavity, true, BackendManifold, false, 7},
+		{"reversed component needs strict", disjoint, false, BackendManifold, false, 9},
+		{"duplicate needs repair", duplicate, false, BackendManifold, true, 8},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := repairSTL(tc.mesh)
+			before := bytes.Clone(src)
+			r, err := Calculate(src, Options{Format: FormatSTL, Unit: UnitMillimeter, FastSTL: !tc.strict, EstimateSTL: true, RepairSTL: true})
+			if err != nil || r.Backend != tc.backend || r.Repaired != tc.repaired || !bytes.Equal(before, src) {
+				t.Fatalf("unexpected path: %+v %v", r, err)
+			}
+			assertNear(t, r.VolumeMM3, tc.volume)
+		})
+	}
+}

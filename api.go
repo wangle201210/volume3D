@@ -67,10 +67,10 @@ type Options struct {
 	// validation fails. It has no effect on other formats.
 	RepairSTL bool
 	// FastSTL permits signed volume for one closed, consistently wound shell.
-	// Self-intersections can bias the result. Other meshes retain strict checks.
+	// Self-intersections can bias the result.
 	FastSTL bool
-	// EstimateSTL allows a bounded estimate only with FastSTL and only if
-	// strict measurement and any requested local repair were unsuccessful.
+	// EstimateSTL tries a bounded estimate after FastSTL misses, before
+	// strict measurement and optional repair. It requires FastSTL.
 	EstimateSTL bool
 	// FastCAD sums imported STEP/STP solids without union. Overlaps count repeatedly.
 	FastCAD bool
@@ -238,6 +238,15 @@ func Calculate(data []byte, options Options) (Result, error) {
 				result.Notes = []string{"Single closed shell with consistent winding. Signed volume may be inaccurate for self-intersections, which were not checked."}
 				return result, nil
 			}
+			if options.EstimateSTL {
+				if measured, ok := estimateSTL(mesh); ok {
+					result.Backend = BackendEstimatedVolume
+					result.VolumeMM3, result.VolumeCM3 = measured, measured/1000
+					result.DimensionsMM, result.Triangles, result.Instances = meshBounds(mesh).Size(), len(mesh), 1
+					result.Notes = []string{"Estimated STL union. Cross-check spread at most 1%, not a guarantee of accuracy or printability."}
+					return result, nil
+				}
+			}
 		}
 		meshes = [][]triangle{mesh}
 	case Format3MF:
@@ -252,15 +261,6 @@ func Calculate(data []byte, options Options) (Result, error) {
 		// A repair must still pass the full solid checks.
 		if measured, ok := repairedSTLVolume(meshes[0]); ok {
 			volume, err, result.Repaired = measured, nil, true
-		}
-	}
-	if err != nil && format == FormatSTL && options.FastSTL && options.EstimateSTL {
-		if measured, ok := estimateSTL(meshes[0]); ok {
-			result.Backend = BackendEstimatedVolume
-			result.VolumeMM3, result.VolumeCM3 = measured, measured/1000
-			result.DimensionsMM, result.Triangles, result.Instances = meshBounds(meshes[0]).Size(), len(meshes[0]), 1
-			result.Notes = []string{"Estimated STL union. Cross-check spread at most 1%, not a guarantee of accuracy or printability."}
-			return result, nil
 		}
 	}
 	if err != nil {
